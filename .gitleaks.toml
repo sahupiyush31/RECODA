@@ -1,0 +1,16 @@
+title = "RECODA Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "recoda-gemini-or-aq-key"
+description = "Detect Gemini / Google / AQ API keys"
+regex = '''(?i)(?:AIza[0-9A-Za-z\-_]{35}|AQ\.[0-9A-Za-z\-_]{20,})'''
+tags = ["key", "api"]
+
+[allowlist]
+paths = [
+  '''^DataFix/api_key\.example\.txt$''',
+  '''^\.env\.example$''',
+]

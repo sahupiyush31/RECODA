@@ -23,8 +23,9 @@ def generate_ai_diagnosis(dataset_name: str, total_records: int, green_count: in
         return fallback_summary
 
     try:
-        # Call Gemini REST API directly
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={api_key}"
+        # Call Gemini REST API directly using header auth (avoid key in URL query string)
+        url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent"
+        headers = {"x-goog-api-key": api_key, "Content-Type": "application/json"}
         prompt = (
             f"You are the DataFix Autonomous Data Quality & Repair Engine AI. "
             f"Analyze this dataset diagnosis: Filename '{dataset_name}', Total records: {total_records}, "
@@ -41,7 +42,7 @@ def generate_ai_diagnosis(dataset_name: str, total_records: int, green_count: in
                 "temperature": 0.2
             }
         }
-        resp = requests.post(url, json=payload, timeout=5)
+        resp = requests.post(url, headers=headers, json=payload, timeout=5)
         if resp.status_code == 200:
             data = resp.json()
             candidates = data.get("candidates", [])

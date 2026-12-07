@@ -5,36 +5,49 @@ from typing import Optional, Any, Dict, List
 import pandas as pd
 import numpy as np
 
+def _read_key_from_env_file(path: str, target_vars: List[str]) -> Optional[str]:
+    if not os.path.exists(path):
+        return None
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            for raw in f:
+                line = raw.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                if k.strip() in target_vars:
+                    val = v.strip().strip('"').strip("'")
+                    if val and not val.lower().startswith("your_"):
+                        return val
+    except Exception:
+        pass
+    return None
+
+
 def get_api_key() -> Optional[str]:
     """
-    Checks api_key.txt in the workspace root, backend dir, or environment variables.
-    Returns cleaned key string if present, else None.
+    Loads the AI API key from environment variables first, then local .env files.
     """
-    possible_paths = [
-        os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))), "api_key.txt"),
-        os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "api_key.txt"),
-        os.path.abspath("api_key.txt"),
-    ]
-    
-    for path in possible_paths:
-        if os.path.exists(path):
-            try:
-                with open(path, "r", encoding="utf-8") as f:
-                    for line in f:
-                        line = line.strip()
-                        if line and not line.startswith("#"):
-                            # Might be format KEY=value or bare key
-                            if "=" in line:
-                                parts = line.split("=", 1)
-                                return parts[1].strip().strip('"').strip("'")
-                            return line
-            except Exception:
-                pass
-                
-    for env_var in ["GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENAI_API_KEY"]:
-        if os.environ.get(env_var):
-            return os.environ.get(env_var).strip()
-            
+    target_vars = ["GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENAI_API_KEY"]
+
+    for env_var in target_vars:
+        val = os.environ.get(env_var)
+        if val and val.strip():
+            return val.strip()
+
+    backend_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    datafix_dir = os.path.dirname(backend_dir)
+    repo_root = os.path.dirname(datafix_dir)
+    for env_path in [
+        os.path.join(repo_root, ".env"),
+        os.path.join(datafix_dir, ".env"),
+        os.path.join(backend_dir, ".env"),
+        os.path.abspath(".env"),
+    ]:
+        val = _read_key_from_env_file(env_path, target_vars)
+        if val:
+            return val
+
     return None
 
 def generate_serial(index: int) -> str:

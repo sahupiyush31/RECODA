@@ -30,10 +30,15 @@ uploads/*
 exports/*
 !exports/.gitkeep
 
-# Archives & Temporary files
+# Archives, Logs, Backups & Database Dumps
 *.zip
 *.tar.gz
 *.rar
+*.sql
+*.bak
+*.log
+backup/
+backups/
 
 # ==============================================================================
 # Python & Bytecode Caches
